@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model User {
+  id                String         @id @default(uuid())
+  name              String
+  email             String         @unique
+  phone             String?
+  password          String
+  gender            String?
+  dob               DateTime?
+  profilePic        String?
+  role              Role           @default(PATIENT)
+  createdAt         DateTime       @default(now())
+
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+}
+
+model Admin {
+  id                String         @id @default(uuid())
+  clinicName        String
+  ownerName         String
+  email             String         @unique
+  phone             String
+  password          String
+  address           String
+  city              String
+  state             String?
+  pincode           String?
+  clinicImage       String?
+  role              Role           @default(ADMIN)
+  createdAt         DateTime       @default(now())
+
+  doctors           Doctor[]
+  appointments      Appointment[]
+}
+
+model Doctor {
+  id                String         @id @default(uuid())
+  adminId           String
+  name              String
+  email             String         @unique
+  password          String
+  specialization    String
+  qualification     String?
+  experience        Int?
+  consultationFee   Float?
+  profilePic        String?
+  availableFrom     String?
+  availableTo       String?
+  role              Role           @default(DOCTOR)
+  createdAt         DateTime       @default(now())
+  isActive Boolean  @default(true)
+
+  admin             Admin          @relation(fields: [adminId], references: [id])
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+  availability      DoctorAvailability[]
+}
+
+model Appointment {
+  id                String                @id @default(uuid())
+  userId            String
+  doctorId          String
+  adminId           String
+  appointmentDate   DateTime
+  appointmentTime   String
+  symptoms          String?
+  notes             String?
+  status            AppointmentStatus    @default(PENDING)
+  createdAt         DateTime              @default(now())
+
+  user              User                  @relation(fields: [userId], references: [id])
+  doctor            Doctor                @relation(fields: [doctorId], references: [id])
+  admin             Admin                 @relation(fields: [adminId], references: [id])
+
+  prescription      Prescription?
+}
+
+model Prescription {
+  id                String         @id @default(uuid())
+  appointmentId     String         @unique
+  doctorId          String
+  userId            String
+  medicines         String
+  instructions      String?
+  createdAt         DateTime       @default(now())
+
+  appointment       Appointment    @relation(fields: [appointmentId], references: [id])
+  doctor            Doctor         @relation(fields: [doctorId], references: [id])
+  user              User           @relation(fields: [userId], references: [id])
+}
+
+model DoctorAvailability {
+  id                String         @id @default(uuid())
+  doctorId          String
+  dayOfWeek         String
+  startTime         String
+  endTime           String
+  slotDuration      Int
+
+  doctor            Doctor         @relation(fields: [doctorId], references: [id])
+}
